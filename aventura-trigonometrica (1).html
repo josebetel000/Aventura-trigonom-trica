@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aventura Trigonométrica</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --purple: #7F77DD;
+    --purple-light: #EEEDFE;
+    --purple-dark: #3C3489;
+    --teal: #1D9E75;
+    --teal-light: #E1F5EE;
+    --amber: #EF9F27;
+    --amber-light: #FAEEDA;
+    --coral: #D85A30;
+    --red-light: #FCEBEB;
+    --green-light: #EAF3DE;
+    --bg: #f9f8ff;
+    --surface: #ffffff;
+    --surface2: #f4f3fc;
+    --text: #1a1830;
+    --text2: #5a5680;
+    --border: rgba(127,119,221,0.18);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px 16px 48px;
+  }
+
+  #app {
+    width: 100%;
+    max-width: 600px;
+  }
+
+  /* HEADER */
+  .game-header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .game-logo { font-size: 48px; margin-bottom: 6px; }
+  .game-title { font-size: 26px; font-weight: 700; color: var(--purple-dark); letter-spacing: -0.5px; }
+  .game-subtitle { font-size: 14px; color: var(--text2); margin-top: 4px; }
+
+  /* SCREENS */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 14px;
+  }
+  .card-sm { padding: 14px 16px; border-radius: var(--radius-sm); }
+
+  /* GUIDE BUBBLE */
+  .guide {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    background: var(--purple-light);
+    border-left: 3px solid var(--purple);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    margin-bottom: 16px;
+  }
+  .guide-avatar {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(127,119,221,0.15);
+  }
+  .guide-name { font-size: 11px; font-weight: 700; color: var(--purple); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .guide-text { font-size: 14px; color: var(--purple-dark); line-height: 1.6; }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 11px 24px;
+    border-radius: 50px;
+    border: none;
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+    transition: transform 0.1s, opacity 0.15s, box-shadow 0.15s;
+    text-decoration: none;
+  }
+  .btn:hover { opacity: 0.88; transform: translateY(-1px); }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--purple); color: #fff; box-shadow: 0 4px 14px rgba(127,119,221,0.35); }
+  .btn-success { background: var(--teal); color: #fff; box-shadow: 0 4px 14px rgba(29,158,117,0.3); }
+  .btn-amber { background: var(--amber); color: #412402; }
+  .btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text2); }
+  .btn-sm { padding: 7px 16px; font-size: 13px; }
+  .btn-lg { padding: 14px 36px; font-size: 17px; }
+
+  /* HUD */
+  .hud {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    padding: 8px 18px;
+    margin-bottom: 18px;
+    flex-wrap: wrap; gap: 8px;
+  }
+  .hud-item { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600; color: var(--text); }
+  .hud-icon { font-size: 17px; }
+
+  /* PHASE GRID */
+  .phase-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin: 14px 0; }
+  .phase-card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+  .phase-card:hover { transform: translateY(-3px); border-color: var(--purple); box-shadow: 0 6px 20px rgba(127,119,221,0.15); }
+  .phase-card.locked { opacity: 0.38; cursor: not-allowed; filter: grayscale(0.5); }
+  .phase-card.locked:hover { transform: none; border-color: var(--border); box-shadow: none; }
+  .phase-card.done { border-color: var(--teal); }
+  .phase-icon { font-size: 30px; margin-bottom: 7px; }
+  .phase-name { font-size: 12px; font-weight: 700; color: var(--purple-dark); }
+  .phase-sub { font-size: 11px; color: var(--text2); margin-top: 3px; line-height: 1.4; }
+
+  /* STARS */
+  .stars { display: flex; gap: 3px; justify-content: center; margin-top: 7px; }
+  .star { font-size: 17px; color: #d4d0f5; }
+  .star.lit { color: var(--amber); }
+
+  /* PROGRESS */
+  .progress-wrap { background: var(--surface2); border-radius: 50px; height: 8px; overflow: hidden; margin-bottom: 6px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--purple), #a89cf7); border-radius: 50px; transition: width 0.4s; }
+
+  /* LESSON BOX */
+  .lesson {
+    background: linear-gradient(135deg, var(--purple-light) 0%, #f0efff 100%);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 14px;
+    border: 1px solid rgba(127,119,221,0.2);
+  }
+  .lesson-title { font-size: 15px; font-weight: 700; color: var(--purple-dark); margin-bottom: 8px; }
+  .lesson-text { font-size: 13px; color: var(--purple-dark); line-height: 1.75; white-space: pre-line; }
+
+  /* QUESTION */
+  .question-text { font-size: 17px; font-weight: 600; color: var(--text); line-height: 1.5; margin: 14px 0; }
+
+  /* CHOICES */
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 4px 0 14px; }
+  .choice {
+    padding: 13px 10px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    text-align: center;
+    line-height: 1.4;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  }
+  .choice:hover { background: var(--purple-light); border-color: var(--purple); }
+  .choice.correct { background: var(--green-light); border-color: var(--teal); color: #0a3d22; }
+  .choice.wrong { background: var(--red-light); border-color: #e24b4a; color: #501313; }
+  .choice.disabled { pointer-events: none; }
+
+  /* FEEDBACK */
+  .feedback {
+    border-radius: var(--radius-sm);
+    padding: 13px 15px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.6;
+    display: none;
+    margin-bottom: 12px;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok { background: var(--green-light); color: #0a3d22; border-left: 3px solid var(--teal); }
+  .feedback.nok { background: var(--red-light); color: #501313; border-left: 3px solid #e24b4a; }
+
+  /* TIP */
+  .tip-box {
+    background: var(--amber-light);
+    border-radius: var(--radius-sm);
+    padding: 11px 14px;
+    font-size: 13px;
+    color: #412402;
+    display: none;
+    margin-bottom: 12px;
+    border-left: 3px solid var(--amber);
+  }
+  .tip-box.show { display: block; }
+
+  /* VISUAL */
+  .visual-wrap { display: flex; justify-content: center; margin: 8px 0; }
+
+  /* REWARD SCREEN */
+  .reward-center { text-align: center; padding: 20px 10px; }
+  .reward-emoji-big { font-size: 64px; margin-bottom: 8px; }
+  .reward-title { font-size: 24px; font-weight: 700; color: var(--purple-dark); margin-bottom: 6px; }
+  .reward-sub { font-size: 15px; color: var(--text2); margin-bottom: 20px; }
+  .coins-badge {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--amber-light);
+    color: #412402;
+    border-radius: 50px;
+    padding: 9px 22px;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+  .medal-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 12px 0 20px; }
+  .medal-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .medal-icon-big { font-size: 36px; }
+  .medal-label-sm { font-size: 11px; color: var(--text2); text-align: center; max-width: 80px; }
+
+  /* REVIEW */
+  .review-section { margin-bottom: 14px; }
+  .review-section summary { font-size: 15px; font-weight: 600; color: var(--purple-dark); cursor: pointer; padding: 14px 16px; background: var(--purple-light); border-radius: var(--radius-sm); list-style: none; display: flex; align-items: center; gap: 8px; }
+  .review-section summary::-webkit-details-marker { display: none; }
+  .review-section[open] summary { border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+  .review-content { background: var(--surface); border: 1px solid var(--border); border-top: none; border-radius: 0 0 var(--radius-sm) var(--radius-sm); padding: 14px 16px; font-size: 13px; color: var(--text); line-height: 1.75; }
+
+  /* TRIG TABLE */
+  .trig-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+  .trig-table th { background: var(--purple-light); color: var(--purple-dark); padding: 8px 12px; font-weight: 700; text-align: center; }
+  .trig-table td { padding: 8px 12px; text-align: center; border-top: 1px solid var(--border); }
+  .trig-table tr:hover td { background: var(--surface2); }
+
+  /* MEDALS GRID */
+  .medals-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+  .medal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 10px;
+    text-align: center;
+    transition: opacity 0.3s;
+  }
+  .medal-card.locked { opacity: 0.3; filter: grayscale(1); }
+  .medal-card-icon { font-size: 34px; margin-bottom: 6px; }
+  .medal-card-name { font-size: 12px; font-weight: 700; color: var(--purple-dark); }
+  .medal-card-desc { font-size: 11px; color: var(--text2); margin-top: 3px; line-height: 1.4; }
+  .medal-earned-tag { font-size: 11px; color: var(--teal); font-weight: 700; margin-top: 5px; }
+
+  /* SECTION TITLES */
+  .sec-title { font-size: 18px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .sec-sub { font-size: 13px; color: var(--text2); margin-bottom: 14px; }
+
+  /* SOH MACETE */
+  .soh-box { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
+  .soh-item { background: var(--purple); color: #fff; border-radius: var(--radius-sm); padding: 10px 14px; text-align: center; min-width: 140px; }
+  .soh-big { font-size: 20px; font-weight: 800; letter-spacing: 1px; }
+  .soh-small { font-size: 11px; opacity: 0.85; margin-top: 3px; }
+
+  @media (max-width: 480px) {
+    .choices { grid-template-columns: 1fr; }
+    .phase-grid { grid-template-columns: repeat(2, 1fr); }
+    .soh-box { flex-direction: column; align-items: center; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME -->
+  <div id="screen-home" class="screen active">
+    <div class="game-header">
+      <div class="game-logo">🔺</div>
+      <div class="game-title">Aventura Trigonométrica</div>
+      <div class="game-subtitle">Aprenda trigonometria de forma divertida!</div>
+    </div>
+
+    <div class="guide">
+      <div class="guide-avatar">🧙</div>
+      <div>
+        <div class="guide-name">Prof. Pita</div>
+        <div class="guide-text">Olá, aventureiro! Eu sou o <strong>Prof. Pita</strong> e vou te guiar nessa jornada pelos triângulos. Vamos desvendar juntos os segredos do seno, cosseno e tangente. Cada fase está mais desafiadora que a anterior — mas você vai conseguir! Pronto?</div>
+      </div>
+    </div>
+
+    <div style="text-align:center; display:flex; flex-direction:column; gap:12px; align-items:center;">
+      <button class="btn btn-primary btn-lg" onclick="goTo('screen-map')">🗺️ Iniciar Aventura</button>
+      <button class="btn btn-outline" onclick="goTo('screen-review')">📚 Modo Revisão</button>
+      <button class="btn btn-outline" onclick="goTo('screen-medals')">🏅 Minhas Conquistas</button>
+    </div>
+
+    <div style="margin-top:28px; background:var(--surface2); border-radius:var(--radius); padding:16px;">
+      <div style="font-size:13px; font-weight:700; color:var(--text2); margin-bottom:10px; text-transform:uppercase; letter-spacing:0.5px;">O que você vai aprender</div>
+      <div style="display:flex; flex-direction:column; gap:7px;">
+        <div style="font-size:13px; color:var(--text); display:flex; gap:8px; align-items:center;"><span>📐</span> Triângulo retângulo e seus elementos</div>
+        <div style="font-size:13px; color:var(--text); display:flex; gap:8px; align-items:center;"><span>📏</span> Hipotenusa, cateto oposto e adjacente</div>
+        <div style="font-size:13px; color:var(--text); display:flex; gap:8px; align-items:center;"><span>🔢</span> Seno, cosseno e tangente (SOH-CAH-TOA)</div>
+        <div style="font-size:13px; color:var(--text); display:flex; gap:8px; align-items:center;"><span>🏙️</span> Aplicações práticas no cotidiano</div>
+        <div style="font-size:13px; color:var(--text); display:flex; gap:8px; align-items:center;"><span>🧩</span> Desafios progressivos e medalhas</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAP -->
+  <div id="screen-map" class="screen">
+    <div class="hud">
+      <div class="hud-item"><span class="hud-icon">🪙</span> <span id="hud-coins">0</span></div>
+      <div class="hud-item"><span class="hud-icon">⭐</span> <span id="hud-stars">0</span></div>
+      <div class="hud-item"><span class="hud-icon">🏅</span> <span id="hud-medals">0</span></div>
+      <button class="btn btn-outline btn-sm" onclick="goTo('screen-home')">← Início</button>
+    </div>
+
+    <div class="guide">
+      <div class="guide-avatar">🧙</div>
+      <div>
+        <div class="guide-name">Prof. Pita</div>
+        <div class="guide-text" id="map-msg">Escolha uma fase para começar. Complete cada uma para desbloquear a próxima e ganhar estrelas e medalhas!</div>
+      </div>
+    </div>
+
+    <div class="sec-title">🗺️ Mapa de Fases</div>
+    <div class="sec-sub">Complete as fases em ordem para avançar</div>
+
+    <div class="phase-grid" id="phase-grid"></div>
+
+    <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
+      <button class="btn btn-outline btn-sm" onclick="goTo('screen-review')">📚 Revisão</button>
+      <button class="btn btn-outline btn-sm" onclick="goTo('screen-medals')">🏅 Conquistas</button>
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="screen-quiz" class="screen">
+    <div class="hud">
+      <button class="btn btn-outline btn-sm" onclick="goTo('screen-map')">← Mapa</button>
+      <div class="hud-item"><span class="hud-icon">🪙</span> <span id="q-coins">0</span></div>
+      <div class="hud-item" style="font-size:13px; color:var(--text2);" id="q-phase-label">Fase 1</div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text2); margin-bottom:5px;">
+      <span id="q-prog-label">Pergunta 1 de 4</span>
+      <span id="q-correct-label">✅ 0 corretas</span>
+    </div>
+    <div class="progress-wrap"><div class="progress-fill" id="q-progress" style="width:25%"></div></div>
+
+    <div class="guide" id="q-guide">
+      <div class="guide-avatar">🧙</div>
+      <div>
+        <div class="guide-name">Prof. Pita</div>
+        <div class="guide-text" id="q-guide-text">Vamos lá!</div>
+      </div>
+    </div>
+
+    <div class="lesson" id="q-lesson" style="display:none;">
+      <div class="lesson-title" id="q-lesson-title"></div>
+      <div class="lesson-text" id="q-lesson-text"></div>
+    </div>
+
+    <div class="visual-wrap" id="q-visual"></div>
+
+    <div class="question-text" id="q-question"></div>
+
+    <div class="choices" id="q-choices"></div>
+
+    <div class="feedback" id="q-feedback"></div>
+    <div class="tip-box" id="q-tip"></div>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+      <button class="btn btn-outline btn-sm" id="btn-tip" style="display:none;" onclick="showTip()">💡 Ver dica</button>
+    </div>
+
+    <div id="q-next-wrap" style="display:none;">
+      <button class="btn btn-success" onclick="nextQuestion()">Próxima questão →</button>
+    </div>
+  </div>
+
+  <!-- REWARD -->
+  <div id="screen-reward" class="screen">
+    <div class="reward-center">
+      <div class="reward-emoji-big" id="rew-emoji">🏆</div>
+      <div class="reward-title" id="rew-title">Fase concluída!</div>
+      <div class="reward-sub" id="rew-sub">Você foi incrível!</div>
+      <div class="coins-badge">🪙 +<span id="rew-coins">30</span> moedas</div>
+      <div class="stars" id="rew-stars" style="justify-content:center; font-size:28px; margin-bottom:12px;"></div>
+      <div class="medal-row" id="rew-medals"></div>
+      <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="goTo('screen-map')">🗺️ Voltar ao Mapa</button>
+        <button class="btn btn-outline" onclick="replayPhase()">🔄 Repetir Fase</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REVIEW -->
+  <div id="screen-review" class="screen">
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
+      <button class="btn btn-outline btn-sm" onclick="goTo('screen-map')">← Mapa</button>
+      <div class="sec-title" style="margin:0;">📚 Modo Revisão</div>
+    </div>
+
+    <div class="guide">
+      <div class="guide-avatar">🧙</div>
+      <div>
+        <div class="guide-name">Prof. Pita</div>
+        <div class="guide-text">Aqui você pode rever qualquer conceito quantas vezes quiser. Sem pressa, sem pressão!</div>
+      </div>
+    </div>
+
+    <details class="review-section" open>
+      <summary>📐 O Triângulo Retângulo</summary>
+      <div class="review-content">
+        <p>Um <strong>triângulo retângulo</strong> é aquele que possui um ângulo de exatamente <strong>90°</strong> (chamado ângulo reto). Os outros dois ângulos são agudos (menores que 90°) e sempre somam 90° entre si.</p>
+        <br>
+        <div style="display:flex; justify-content:center; margin:10px 0;">
+          <svg width="200" height="140" viewBox="0 0 200 140">
+            <polygon points="15,125 185,125 185,15" fill="#EEEDFE" stroke="#7F77DD" stroke-width="2.5"/>
+            <rect x="173" y="113" width="12" height="12" fill="none" stroke="#7F77DD" stroke-width="2"/>
+            <text x="100" y="140" font-size="12" fill="#534AB7" text-anchor="middle" font-family="sans-serif" font-weight="600">cateto adjacente</text>
+            <text x="194" y="75" font-size="11" fill="#534AB7" text-anchor="start" font-family="sans-serif">cateto</text>
+            <text x="194" y="88" font-size="11" fill="#534AB7" text-anchor="start" font-family="sans-serif">oposto</text>
+            <text x="88" y="50" font-size="12" fill="#D85A30" text-anchor="middle" font-family="sans-serif" font-weight="700" transform="rotate(-33,88,65)">HIPOTENUSA</text>
+            <text x="22" y="120" font-size="17" fill="#1D9E75" font-family="sans-serif" font-weight="700">θ</text>
+          </svg>
+        </div>
+        <p>O triângulo retângulo aparece em rampas, telhados, escadas, construções e muitos outros lugares do cotidiano!</p>
+      </div>
+    </details>
+
+    <details class="review-section">
+      <summary>📏 Hipotenusa e Catetos</summary>
+      <div class="review-content">
+        <p><strong>Hipotenusa:</strong> o lado MAIOR, sempre oposto ao ângulo de 90°.</p>
+        <p><strong>Cateto oposto (CO):</strong> o lado oposto ao ângulo de referência θ.</p>
+        <p><strong>Cateto adjacente (CA):</strong> o lado ao lado do ângulo θ (que não é a hipotenusa).</p>
+        <br>
+        <p><strong>Teorema de Pitágoras:</strong> hipotenusa² = cateto oposto² + cateto adjacente²</p>
+        <p style="margin-top:6px; font-family:monospace; background:var(--surface2); padding:8px; border-radius:6px; font-size:13px;">h² = CO² + CA²</p>
+        <p style="margin-top:8px;">Exemplo famoso: catetos 3 e 4 → hipotenusa = 5 (o triângulo 3-4-5!)</p>
+      </div>
+    </details>
+
+    <details class="review-section">
+      <summary>🔢 SOH-CAH-TOA</summary>
+      <div class="review-content">
+        <p>O macete <strong>SOH-CAH-TOA</strong> ajuda a lembrar as três razões trigonométricas:</p>
+        <div class="soh-box" style="margin:12px 0;">
+          <div class="soh-item"><div class="soh-big">SOH</div><div class="soh-small">Seno = Oposto / Hipotenusa</div></div>
+          <div class="soh-item"><div class="soh-big">CAH</div><div class="soh-small">Cosseno = Adjacente / Hipotenusa</div></div>
+          <div class="soh-item"><div class="soh-big">TOA</div><div class="soh-small">Tangente = Oposto / Adjacente</div></div>
+        </div>
+        <table class="trig-table">
+          <tr><th>Razão</th><th>Fórmula</th><th>Macete</th></tr>
+          <tr><td>sen(θ)</td><td>Oposto ÷ Hipotenusa</td><td>SOH</td></tr>
+          <tr><td>cos(θ)</td><td>Adjacente ÷ Hipotenusa</td><td>CAH</td></tr>
+          <tr><td>tan(θ)</td><td>Oposto ÷ Adjacente</td><td>TOA</td></tr>
+        </table>
+        <br>
+        <p><strong>Valores especiais para memorizar:</strong></p>
+        <table class="trig-table">
+          <tr><th>Ângulo</th><th>Seno</th><th>Cosseno</th><th>Tangente</th></tr>
+          <tr><td>30°</td><td>0,5</td><td>≈ 0,87</td><td>≈ 0,58</td></tr>
+          <tr><td>45°</td><td>≈ 0,71</td><td>≈ 0,71</td><td>1</td></tr>
+          <tr><td>60°</td><td>≈ 0,87</td><td>0,5</td><td>≈ 1,73</td></tr>
+        </table>
+      </div>
+    </details>
+
+    <details class="review-section">
+      <summary>🏙️ Trigonometria no Cotidiano</summary>
+      <div class="review-content">
+        <p>A trigonometria está em <strong>todo lugar</strong>:</p>
+        <br>
+        <p>🏗️ <strong>Engenharia:</strong> calcular altura de pontes, inclinação de rampas</p>
+        <p>🏠 <strong>Arquitetura:</strong> projeto de telhados e escadas</p>
+        <p>✈️ <strong>Aviação:</strong> calcular rotas e ângulos de descida</p>
+        <p>🌲 <strong>Natureza:</strong> calcular altura de árvores pela sombra</p>
+        <p>🎮 <strong>Games:</strong> calcular trajetórias e colisões</p>
+        <br>
+        <p><strong>Exemplo prático:</strong> Para calcular a altura de um prédio, meça a distância horizontal até ele e o ângulo de visão ao topo. Então: altura = distância × tan(ângulo).</p>
+      </div>
+    </details>
+  </div>
+
+  <!-- MEDALS -->
+  <div id="screen-medals" class="screen">
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
+      <button class="btn btn-outline btn-sm" onclick="goTo('screen-home')">← Início</button>
+      <div class="sec-title" style="margin:0;">🏅 Minhas Conquistas</div>
+    </div>
+    <div class="guide">
+      <div class="guide-avatar">🧙</div>
+      <div>
+        <div class="guide-name">Prof. Pita</div>
+        <div class="guide-text" id="medals-msg">Complete as fases para desbloquear medalhas. Você consegue todas!</div>
+      </div>
+    </div>
+    <div class="medals-grid" id="medals-grid"></div>
+  </div>
+
+</div><!-- #app -->
+
+<script>
+const MEDALS_DEF = [
+  { id:'first',  icon:'🥇', name:'Primeira Vitória',      desc:'Completar qualquer fase' },
+  { id:'trig',   icon:'📐', name:'Mestre do Triângulo',   desc:'Fase 1 com 3 estrelas' },
+  { id:'sides',  icon:'📏', name:'Conhece os Lados',      desc:'Completar a Fase 2' },
+  { id:'soh',    icon:'🔢', name:'SOH-CAH-TOA',           desc:'Completar a Fase 3' },
+  { id:'real',   icon:'🏙️', name:'Matemático Real',       desc:'Completar a Fase 4' },
+  { id:'master', icon:'🏆', name:'Mestre Trigonométrico', desc:'Completar todas as fases' },
+];
+
+const PHASES = [
+  {
+    name:'Fase 1', icon:'📐', sub:'Triângulo Retângulo',
+    questions:[
+      { guide:'Antes de começar, veja esta explicação rápida!',
+        lesson:{ title:'O Triângulo Retângulo', text:'Um triângulo retângulo possui um ângulo de 90° (o ângulo reto). Ele aparece em muitos lugares do nosso dia a dia — em telhados, escadas, rampas e até em mapas!' },
+        visual:'tri1',
+        q:'Qual das opções descreve corretamente um triângulo RETÂNGULO?',
+        choices:['Um triângulo com um ângulo de 90°','Um triângulo com todos os ângulos iguais','Um triângulo com dois lados iguais','Um triângulo com ângulo de 60°'],
+        answer:0,
+        ok:'Perfeito! O triângulo retângulo tem exatamente um ângulo de 90°, chamado ângulo reto!',
+        nok:'O triângulo retângulo tem exatamente um ângulo de 90° (ângulo reto). Procure pelo símbolo de quadradinho!',
+        tip:'Procure pelo símbolo de quadradinho no vértice — ele indica o ângulo de 90°.' },
+      { guide:'Ótimo! Agora sobre os ângulos do triângulo retângulo.',
+        q:'Além do ângulo de 90°, os outros dois ângulos de um triângulo retângulo somam:',
+        choices:['180°','90°','270°','360°'],
+        answer:1,
+        ok:'Correto! Todos os ângulos de um triângulo somam 180°. Como um já é 90°, os outros dois somam 90°!',
+        nok:'A soma de todos os ângulos de qualquer triângulo é 180°. Como um ângulo já é 90°, os outros dois somam 90°.',
+        tip:'A soma dos ângulos de qualquer triângulo é sempre 180°.' },
+      { guide:'Você está indo muito bem! Vamos identificar o ângulo reto.',
+        visual:'tri2',
+        q:'Em um triângulo retângulo, o ângulo reto mede exatamente:',
+        choices:['45°','60°','90°','120°'],
+        answer:2,
+        ok:'Exatamente! O ângulo reto é sempre 90°, representado pelo símbolo de quadradinho.',
+        nok:'O ângulo reto é sempre 90°. É por isso que o triângulo se chama "retângulo"!',
+        tip:'"Reto" vem de "ângulo reto" = 90°.' },
+      { guide:'Última pergunta desta fase! Você consegue!',
+        q:'Onde podemos encontrar triângulos retângulos no nosso dia a dia?',
+        choices:['Apenas em livros de matemática','Em telhados, rampas, escadas e construções','Somente em figuras geométricas abstratas','Não aparecem na vida real'],
+        answer:1,
+        ok:'Ótimo! Triângulos retângulos aparecem em rampas, telhados, escadas e em muitas construções ao nosso redor!',
+        nok:'Triângulos retângulos aparecem em muitos lugares: rampas de acessibilidade, telhados, escadas...',
+        tip:'Olhe ao redor! Uma escada forma um triângulo retângulo com o chão e a parede.' }
+    ]
+  },
+  {
+    name:'Fase 2', icon:'📏', sub:'Hipotenusa e Catetos',
+    questions:[
+      { guide:'Boa! Agora vamos aprender sobre os nomes dos lados do triângulo retângulo.',
+        lesson:{ title:'Os Lados do Triângulo Retângulo', text:'Hipotenusa: o lado MAIOR, sempre oposto ao ângulo de 90°.\nCateto oposto (CO): o lado oposto ao ângulo de referência θ.\nCateto adjacente (CA): o lado ao lado do ângulo θ (exceto a hipotenusa).' },
+        visual:'tri3',
+        q:'Qual é o MAIOR lado de um triângulo retângulo?',
+        choices:['Cateto oposto','Cateto adjacente','Hipotenusa','Os três lados são iguais'],
+        answer:2,
+        ok:'Certíssimo! A hipotenusa é sempre o maior lado e fica oposta ao ângulo de 90°.',
+        nok:'A hipotenusa é sempre o maior lado e fica oposta ao ângulo reto (90°).',
+        tip:'A hipotenusa é o lado que "fecha" o triângulo em frente ao ângulo reto.' },
+      { guide:'Agora vamos identificar os catetos!',
+        q:'O cateto OPOSTO é o lado que fica:',
+        choices:['Ao lado do ângulo de referência θ','Em frente ao ângulo de referência θ','É o mesmo que a hipotenusa','O lado mais longo'],
+        answer:1,
+        ok:'Perfeito! O cateto oposto fica do lado oposto (em frente) ao ângulo de referência.',
+        nok:'O cateto oposto fica em frente ao ângulo de referência θ — como se estivesse "olhando" para ele.',
+        tip:'Oposto = em frente. O cateto oposto está "olhando" para o ângulo θ.' },
+      { guide:'Hora de usar o Teorema de Pitágoras!',
+        q:'Um triângulo tem catetos 3 e 4. Pelo Teorema de Pitágoras, a hipotenusa mede:',
+        choices:['5','7','6','√7'],
+        answer:0,
+        ok:'Incrível! 3² + 4² = 9 + 16 = 25 → √25 = 5. É o famoso triângulo 3-4-5!',
+        nok:'Pitágoras: 3² + 4² = 9 + 16 = 25 → √25 = 5. O famoso triângulo 3-4-5!',
+        tip:'Pitágoras: hipotenusa² = cateto₁² + cateto₂². Então h = √(3² + 4²).' },
+      { guide:'Última da fase! Você está indo muito bem!',
+        q:'Os dois lados menores de um triângulo retângulo se chamam:',
+        choices:['Hipotenusa e apótema','Cateto oposto e cateto adjacente','Diagonal e base','Raio e diâmetro'],
+        answer:1,
+        ok:'Exato! Os dois lados menores são os catetos: oposto e adjacente.',
+        nok:'Os dois lados menores são os catetos: cateto oposto e cateto adjacente.',
+        tip:'Catetos são os dois lados que formam o ângulo reto entre si.' }
+    ]
+  },
+  {
+    name:'Fase 3', icon:'🔢', sub:'Seno, Cosseno, Tangente',
+    questions:[
+      { guide:'Chegou a parte mais famosa! Use o macete SOH-CAH-TOA para nunca mais esquecer!',
+        lesson:{ title:'O Macete SOH-CAH-TOA', text:'SOH → Seno = Oposto / Hipotenusa\nCAH → Cosseno = Adjacente / Hipotenusa\nTOA → Tangente = Oposto / Adjacente' },
+        q:'O seno de um ângulo θ é calculado como:',
+        choices:['Adjacente ÷ Hipotenusa','Oposto ÷ Hipotenusa','Oposto ÷ Adjacente','Hipotenusa ÷ Oposto'],
+        answer:1,
+        ok:'Perfeito! sen(θ) = Oposto / Hipotenusa. Lembre-se: SOH!',
+        nok:'O seno é Oposto ÷ Hipotenusa. Macete: SOH = Seno é Oposto sobre Hipotenusa.',
+        tip:'SOH = Seno, Oposto, Hipotenusa.' },
+      { guide:'Agora o cosseno! Lembre-se do macete CAH.',
+        q:'O cosseno de um ângulo θ é:',
+        choices:['Oposto / Hipotenusa','Oposto / Adjacente','Adjacente / Hipotenusa','Hipotenusa / Adjacente'],
+        answer:2,
+        ok:'Certíssimo! cos(θ) = Adjacente / Hipotenusa. Macete: CAH!',
+        nok:'O cosseno é Adjacente ÷ Hipotenusa. Macete: CAH = Cosseno é Adjacente sobre Hipotenusa.',
+        tip:'CAH = Cosseno, Adjacente, Hipotenusa.' },
+      { guide:'Agora a tangente! Use o TOA.',
+        q:'A tangente de um ângulo θ é:',
+        choices:['Hipotenusa / Adjacente','Adjacente / Oposto','Oposto / Hipotenusa','Oposto / Adjacente'],
+        answer:3,
+        ok:'Isso aí! tan(θ) = Oposto / Adjacente. Macete: TOA!',
+        nok:'A tangente é Oposto ÷ Adjacente. Macete: TOA = Tangente é Oposto sobre Adjacente.',
+        tip:'TOA = Tangente, Oposto, Adjacente.' },
+      { guide:'Vamos calcular! Use o que aprendeu.',
+        q:'Se o cateto oposto = 3 e a hipotenusa = 5, o seno do ângulo θ é:',
+        choices:['0,6','0,8','1,5','0,5'],
+        answer:0,
+        ok:'Perfeito! sen(θ) = 3/5 = 0,6. Excelente cálculo!',
+        nok:'sen(θ) = oposto/hipotenusa = 3/5 = 0,6. Quase lá!',
+        tip:'Divida: oposto ÷ hipotenusa = 3 ÷ 5 = ?' }
+    ]
+  },
+  {
+    name:'Fase 4', icon:'🏙️', sub:'No Cotidiano',
+    questions:[
+      { guide:'Agora vamos aplicar trigonometria em situações reais! Isso é o mais incrível!',
+        lesson:{ title:'Trigonometria na Vida Real', text:'Engenheiros calculam alturas de pontes. Arquitetos projetam telhados. Pilotos calculam rotas. Desenvolvedores de games usam para trajetórias. A trigonometria está em todo lugar!' },
+        q:'Um observador está a 10m de um poste e vê o topo com ângulo de 45°. Qual razão trigonométrica relaciona a altura do poste e a distância horizontal?',
+        choices:['Seno','Cosseno','Tangente','Nenhuma das anteriores'],
+        answer:2,
+        ok:'Excelente! A tangente relaciona oposto (altura) e adjacente (distância). tan(45°) = altura/10, logo altura = 10m!',
+        nok:'Usamos a tangente: tan(θ) = oposto/adjacente = altura/distância horizontal.',
+        tip:'Temos a distância horizontal (adjacente) e queremos a altura (oposto). Qual razão usa esses dois?' },
+      { guide:'Boa! Mais um problema do dia a dia.',
+        q:'Uma rampa sobe 3m de altura em 4m de comprimento horizontal. A tangente do ângulo de inclinação é:',
+        choices:['4/3 ≈ 1,33','3/4 = 0,75','3/5 = 0,6','5/3 ≈ 1,67'],
+        answer:1,
+        ok:'Correto! tan = oposto/adjacente = altura/comprimento = 3/4 = 0,75. Ângulo de aproximadamente 36,87°!',
+        nok:'tan = oposto/adjacente = altura/comprimento horizontal = 3/4 = 0,75.',
+        tip:'Identifique: oposto = altura (3m), adjacente = comprimento horizontal (4m).' },
+      { guide:'Você está arrasando! Continue assim.',
+        q:'Para calcular a altura de uma árvore usando sua sombra e o ângulo do sol, qual razão trigonométrica é usada?',
+        choices:['Cosseno','Seno','Tangente','Pitágoras'],
+        answer:2,
+        ok:'Isso! Sombra = adjacente, Altura = oposto → tan(ângulo) = altura/sombra. Simples assim!',
+        nok:'Usamos a tangente: sombra é o cateto adjacente e a altura é o cateto oposto.',
+        tip:'Sombra está no chão (adjacente) e a altura é vertical (oposto). Tangente = oposto/adjacente.' },
+      { guide:'Última desta fase! Você está quase lá!',
+        q:'Um avião a 1000m de altitude quer saber a distância horizontal até o aeroporto. Com ângulo de descida de 30°, que razão usar?',
+        choices:['Seno: relaciona altitude e rota do avião','Cosseno: relaciona distância e rota','Tangente: altitude ÷ distância horizontal','Qualquer uma funciona'],
+        answer:2,
+        ok:'Perfeito! tan(30°) = altitude/distância → distância = altitude/tan(30°). Você mandou bem!',
+        nok:'Tangente: tan(ângulo) = altitude/distância horizontal. Isolando a distância: distância = altitude/tan(ângulo).',
+        tip:'Altitude = oposto, distância horizontal = adjacente. tan = oposto/adjacente.' }
+    ]
+  },
+  {
+    name:'Fase 5', icon:'🧩', sub:'Desafio Final',
+    questions:[
+      { guide:'Este é o DESAFIO FINAL! Vou testar tudo que você aprendeu. Confio em você!',
+        q:'Triângulo com θ = 60° e hipotenusa = 10. O cateto oposto (altura) mede:',
+        choices:['5m','5√3 ≈ 8,66m','√2 ≈ 7,07m','10m'],
+        answer:1,
+        ok:'SENSACIONAL! sen(60°) ≈ 0,866. Oposto = 10 × 0,866 ≈ 8,66. Você é um mestre!',
+        nok:'sen(60°) = √3/2 ≈ 0,866. Oposto = Hipotenusa × sen(θ) = 10 × 0,866 ≈ 8,66.',
+        tip:'Oposto = Hipotenusa × sen(θ). Sen(60°) ≈ 0,866.' },
+      { guide:'Ótimo! Próximo desafio...',
+        q:'Se cos(θ) = 0,5, o ângulo θ vale aproximadamente:',
+        choices:['30°','45°','60°','90°'],
+        answer:2,
+        ok:'Perfeito! cos(60°) = 0,5. Você memorizou os valores especiais!',
+        nok:'cos(60°) = 0,5. Valores: cos(30°)≈0,87, cos(45°)≈0,71, cos(60°)=0,5.',
+        tip:'Valores especiais: cos(30°)≈0,87 | cos(45°)≈0,71 | cos(60°)=0,5' },
+      { guide:'Penúltimo desafio! Quase lá!',
+        q:'Um ciclista sobe uma rampa com inclinação de 30°. Percorre 20m pela rampa. Qual a altura ganha?',
+        choices:['10m','17,3m','14,1m','20m'],
+        answer:0,
+        ok:'Incrível! sen(30°) = 0,5. Altura = 20 × 0,5 = 10m. Mestre da trigonometria!',
+        nok:'Altura = rampa × sen(ângulo) = 20 × sen(30°) = 20 × 0,5 = 10m.',
+        tip:'Altura = distância da rampa × sen(ângulo). Sen(30°) = 0,5.' },
+      { guide:'ÚLTIMA PERGUNTA! Chegou até aqui — isso é incrível! Dê o seu melhor!',
+        q:'A trigonometria é aplicada em quais áreas do mundo real?',
+        choices:['Somente em provas de matemática','Arquitetura, engenharia, aviação e games','Apenas em cálculos históricos','Só em laboratórios científicos'],
+        answer:1,
+        ok:'PARABÉNS CAMPEÃO! Você completou a Aventura Trigonométrica! A trigonometria está em todo lugar ao nosso redor!',
+        nok:'A trigonometria está em TODO LUGAR: arquitetura, engenharia, aviação, games, astronomia e muito mais!',
+        tip:'Pense em como as coisas ao seu redor foram construídas ou calculadas.' }
+    ]
+  }
+];
+
+const S = {
+  coins: 0, stars: 0, medals: 0,
+  unlocked: [0,1],
+  done: [false,false,false,false,false],
+  phaseStars: [0,0,0,0,0],
+  earnedMedals: [],
+  currentPhase: 0
+};
+
+let qIdx = 0, phaseCorrect = 0;
+
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'screen-map') buildMap();
+  if (id === 'screen-medals') buildMedals();
+}
+
+function buildMap() {
+  document.getElementById('hud-coins').textContent = S.coins;
+  document.getElementById('hud-stars').textContent = S.stars;
+  document.getElementById('hud-medals').textContent = S.medals;
+
+  const msgs = [
+    'Escolha uma fase e comece a aventura!',
+    'Ótimo trabalho! Continue avançando!',
+    'Você está indo muito bem! Quase um mestre!',
+    'Uau, quase todas as fases! Impressionante!',
+    'Última fase desbloqueada! Você é incrível!'
+  ];
+  const done = S.done.filter(Boolean).length;
+  document.getElementById('map-msg').textContent = msgs[Math.min(done, msgs.length-1)];
+
+  const grid = document.getElementById('phase-grid');
+  grid.innerHTML = '';
+  PHASES.forEach((p, i) => {
+    const locked = !S.unlocked.includes(i);
+    const sp = S.phaseStars[i];
+    grid.innerHTML += `
+      <div class="phase-card ${locked?'locked':''} ${S.done[i]?'done':''}" onclick="startPhase(${i})">
+        <div class="phase-icon">${locked ? '🔒' : p.icon}</div>
+        <div class="phase-name">${p.name}</div>
+        <div class="phase-sub">${p.sub}</div>
+        <div class="stars">
+          <span class="star ${sp>=1?'lit':''}">★</span>
+          <span class="star ${sp>=2?'lit':''}">★</span>
+          <span class="star ${sp>=3?'lit':''}">★</span>
+        </div>
+      </div>`;
+  });
+}
+
+function startPhase(i) {
+  if (!S.unlocked.includes(i)) return;
+  S.currentPhase = i;
+  qIdx = 0;
+  phaseCorrect = 0;
+  goTo('screen-quiz');
+  loadQ();
+}
+
+function loadQ() {
+  const phase = PHASES[S.currentPhase];
+  const q = phase.questions[qIdx];
+  const total = phase.questions.length;
+
+  document.getElementById('q-phase-label').textContent = phase.name + ' — ' + phase.sub;
+  document.getElementById('q-prog-label').textContent = `Pergunta ${qIdx+1} de ${total}`;
+  document.getElementById('q-correct-label').textContent = `✅ ${phaseCorrect} corretas`;
+  document.getElementById('q-progress').style.width = ((qIdx+1)/total*100) + '%';
+  document.getElementById('q-coins').textContent = S.coins;
+  document.getElementById('q-guide-text').textContent = q.guide || 'Vamos lá!';
+
+  const lessonEl = document.getElementById('q-lesson');
+  if (q.lesson) {
+    lessonEl.style.display = 'block';
+    document.getElementById('q-lesson-title').textContent = q.lesson.title;
+    document.getElementById('q-lesson-text').textContent = q.lesson.text;
+  } else {
+    lessonEl.style.display = 'none';
+  }
+
+  document.getElementById('q-visual').innerHTML = q.visual ? getVisual(q.visual) : '';
+  document.getElementById('q-question').textContent = q.q;
+
+  const choicesEl = document.getElementById('q-choices');
+  choicesEl.innerHTML = '';
+  q.choices.forEach((c, i) => {
+    choicesEl.innerHTML += `<button class="choice" onclick="checkAnswer(${i})">${c}</button>`;
+  });
+
+  document.getElementById('q-feedback').className = 'feedback';
+  document.getElementById('q-tip').className = 'tip-box';
+  document.getElementById('btn-tip').style.display = q.tip ? 'inline-flex' : 'none';
+  document.getElementById('q-next-wrap').style.display = 'none';
+}
+
+function checkAnswer(idx) {
+  const q = PHASES[S.currentPhase].questions[qIdx];
+  document.querySelectorAll('.choice').forEach(b => { b.classList.add('disabled'); b.style.pointerEvents='none'; });
+
+  const fb = document.getElementById('q-feedback');
+  if (idx === q.answer) {
+    document.querySelectorAll('.choice')[idx].classList.add('correct');
+    fb.className = 'feedback ok show';
+    fb.textContent = '✅ ' + q.ok;
+    S.coins += 10;
+    phaseCorrect++;
+    document.getElementById('q-coins').textContent = S.coins;
+  } else {
+    document.querySelectorAll('.choice')[idx].classList.add('wrong');
+    document.querySelectorAll('.choice')[q.answer].classList.add('correct');
+    fb.className = 'feedback nok show';
+    fb.textContent = '❌ ' + q.nok;
+  }
+  document.getElementById('q-next-wrap').style.display = 'block';
+}
+
+function showTip() {
+  const q = PHASES[S.currentPhase].questions[qIdx];
+  const tipEl = document.getElementById('q-tip');
+  tipEl.className = 'tip-box show';
+  tipEl.textContent = '💡 Dica: ' + q.tip;
+  document.getElementById('btn-tip').style.display = 'none';
+}
+
+function nextQuestion() {
+  qIdx++;
+  if (qIdx >= PHASES[S.currentPhase].questions.length) endPhase();
+  else loadQ();
+}
+
+function endPhase() {
+  const pi = S.currentPhase;
+  const total = PHASES[pi].questions.length;
+  const pct = phaseCorrect / total;
+  const earned = pct >= 0.75 ? 3 : pct >= 0.5 ? 2 : 1;
+
+  S.phaseStars[pi] = Math.max(S.phaseStars[pi], earned);
+  S.stars = S.phaseStars.reduce((a,b)=>a+b,0);
+  S.done[pi] = true;
+  S.coins += earned * 15;
+
+  if (!S.unlocked.includes(pi+1) && pi+1 < PHASES.length) S.unlocked.push(pi+1);
+
+  const newM = [];
+  const addM = (id) => { if(!S.earnedMedals.includes(id)){S.earnedMedals.push(id);newM.push(id);} };
+  addM('first');
+  if(pi===0 && earned===3) addM('trig');
+  if(pi===1) addM('sides');
+  if(pi===2) addM('soh');
+  if(pi===3) addM('real');
+  if(S.done.every(Boolean)) addM('master');
+  S.medals = S.earnedMedals.length;
+
+  const emojis = ['💪','🥈','🏆'];
+  const titles = ['Fase concluída! Continue praticando!','Muito bem! Quase perfeito!','🏆 Fase concluída com PERFEIÇÃO!'];
+  const subs = ['Tente novamente para melhorar sua pontuação.','Você está dominando a trigonometria!','Você é um verdadeiro mestre dos triângulos!'];
+
+  document.getElementById('rew-emoji').textContent = emojis[earned-1];
+  document.getElementById('rew-title').textContent = titles[earned-1];
+  document.getElementById('rew-sub').textContent = subs[earned-1];
+  document.getElementById('rew-coins').textContent = earned * 15;
+
+  const rs = document.getElementById('rew-stars');
+  rs.innerHTML = '';
+  for(let i=0;i<3;i++) rs.innerHTML += `<span class="star ${i<earned?'lit':''}">★</span>`;
+
+  const rm = document.getElementById('rew-medals');
+  rm.innerHTML = newM.length ? '<div style="font-size:13px;font-weight:700;color:var(--text2);margin-bottom:8px;width:100%;">🏅 Novas medalhas desbloqueadas!</div>' : '';
+  newM.forEach(mid => {
+    const m = MEDALS_DEF.find(x=>x.id===mid);
+    if(m) rm.innerHTML += `<div class="medal-item"><div class="medal-icon-big">${m.icon}</div><div class="medal-label-sm">${m.name}</div></div>`;
+  });
+
+  goTo('screen-reward');
+}
+
+function replayPhase() {
+  startPhase(S.currentPhase);
+}
+
+function buildMedals() {
+  const done = S.earnedMedals.length;
+  document.getElementById('medals-msg').textContent =
+    done === 0 ? 'Complete as fases para desbloquear medalhas. Você consegue todas!' :
+    done === MEDALS_DEF.length ? 'Uau! Você conquistou TODAS as medalhas! Parabéns, mestre!' :
+    `Você tem ${done} de ${MEDALS_DEF.length} medalhas. Continue avançando!`;
+
+  const grid = document.getElementById('medals-grid');
+  grid.innerHTML = '';
+  MEDALS_DEF.forEach(m => {
+    const earned = S.earnedMedals.includes(m.id);
+    grid.innerHTML += `
+      <div class="medal-card ${earned?'':'locked'}">
+        <div class="medal-card-icon">${m.icon}</div>
+        <div class="medal-card-name">${m.name}</div>
+        <div class="medal-card-desc">${m.desc}</div>
+        ${earned ? '<div class="medal-earned-tag">✓ Conquistada!</div>' : ''}
+      </div>`;
+  });
+}
+
+function getVisual(id) {
+  if (id === 'tri1') return `
+    <svg width="210" height="145" viewBox="0 0 210 145">
+      <polygon points="15,130 195,130 195,15" fill="#EEEDFE" stroke="#7F77DD" stroke-width="2.5"/>
+      <rect x="183" y="118" width="12" height="12" fill="none" stroke="#7F77DD" stroke-width="2"/>
+      <text x="105" y="143" font-size="12" fill="#534AB7" text-anchor="middle" font-family="sans-serif" font-weight="600">cateto adjacente</text>
+      <text x="202" y="78" font-size="11" fill="#534AB7" font-family="sans-serif">cateto</text>
+      <text x="202" y="91" font-size="11" fill="#534AB7" font-family="sans-serif">oposto</text>
+      <text x="92" y="50" font-size="12" fill="#D85A30" text-anchor="middle" font-family="sans-serif" font-weight="700" transform="rotate(-33,92,65)">HIPOTENUSA</text>
+      <text x="22" y="125" font-size="18" fill="#1D9E75" font-family="sans-serif" font-weight="700">θ</text>
+    </svg>`;
+  if (id === 'tri2') return `
+    <svg width="180" height="130" viewBox="0 0 180 130">
+      <polygon points="15,115 165,115 165,15" fill="#E1F5EE" stroke="#1D9E75" stroke-width="2.5"/>
+      <rect x="153" y="103" width="12" height="12" fill="none" stroke="#1D9E75" stroke-width="2"/>
+      <text x="162" y="110" font-size="10" fill="#085041" font-family="sans-serif" font-weight="700">90°</text>
+    </svg>`;
+  if (id === 'tri3') return `
+    <svg width="220" height="150" viewBox="0 0 220 150">
+      <polygon points="15,135 205,135 205,15" fill="#EEEDFE" stroke="#7F77DD" stroke-width="2.5"/>
+      <rect x="193" y="123" width="12" height="12" fill="none" stroke="#7F77DD" stroke-width="2"/>
+      <text x="110" y="148" font-size="12" fill="#534AB7" text-anchor="middle" font-family="sans-serif" font-weight="600">cateto adjacente</text>
+      <text x="212" y="80" font-size="11" fill="#534AB7" font-family="sans-serif">cateto</text>
+      <text x="212" y="93" font-size="11" fill="#534AB7" font-family="sans-serif">oposto</text>
+      <text x="98" y="52" font-size="13" fill="#D85A30" text-anchor="middle" font-family="sans-serif" font-weight="700" transform="rotate(-33,98,67)">HIPOTENUSA</text>
+      <text x="22" y="128" font-size="18" fill="#1D9E75" font-family="sans-serif" font-weight="700">θ</text>
+    </svg>`;
+  return '';
+}
+
+buildMap();
+</script>
+</body>
+</html>
